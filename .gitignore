@@ -15,3 +15,5 @@ __pycache__/
 workspaces/
 **/workspaces/
 *.zip
+
+**/.users.json

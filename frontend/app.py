@@ -12,6 +12,8 @@ import httpx
 import streamlit as st
 from dotenv import load_dotenv
 
+from auth import render_login_page
+
 load_dotenv()
 
 BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -90,8 +92,13 @@ def infer_agent_statuses(state: dict[str, Any], last_node: str, done: bool) -> d
         statuses["coder"] = "completed"
     if state.get("review_report") or state.get("review"):
         statuses["reviewer"] = "completed"
-    if state.get("test_result") or state.get("test_results"):
-        test_obj = state.get("test_result") or state.get("test_results") or {}
+    test_obj = (
+        state.get("test_result")
+        or state.get("test_results")
+        or state.get("test_report")
+        or state.get("sandbox_result")
+    )
+    if test_obj:
         statuses["tester"] = "passed" if test_obj.get("passed") else "failed"
     if state.get("debug_history") or state.get("debug_fixes"):
         statuses["debugger"] = "completed"
@@ -210,7 +217,13 @@ def render_dashboard_results(run_id: str, state: dict[str, Any], last_node: str,
     test_files = normalize_files(state.get("test_files"))
     plan = state.get("plan") or {}
     review = state.get("review_report") or state.get("review") or {}
-    test_result = state.get("test_result") or state.get("test_results") or {}
+    test_result = (
+        state.get("test_result")
+        or state.get("test_results")
+        or state.get("test_report")
+        or state.get("sandbox_result")
+        or {}
+    )
     debug_history = state.get("debug_history") or state.get("debug_fixes") or []
     logs = state.get("logs") or state.get("events") or []
 
@@ -350,10 +363,22 @@ def main() -> None:
         layout="wide",
     )
 
+    if not st.session_state.get("authenticated"):
+        render_login_page()
+        return
+
     st.title("Multi-Agent Software Development System")
     st.caption("Planner • Coder • Reviewer • Sandbox Tester • Debugger (LangGraph + Gemini)")
 
     with st.sidebar:
+        user = st.session_state.get("current_user") or {}
+        st.markdown(f"**User:** {user.get('full_name', 'Developer')} (`@{user.get('username', '')}`)")
+        if st.button("Logout", use_container_width=True):
+            st.session_state["authenticated"] = False
+            st.session_state.pop("current_user", None)
+            st.rerun()
+        st.divider()
+
         st.header("System Status")
         healthy, health_data = fetch_health()
         if healthy:
