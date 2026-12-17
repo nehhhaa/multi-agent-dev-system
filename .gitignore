@@ -1,0 +1,17 @@
+﻿# Secrets & Virtual Environments
+.env
+**/.env
+.venv/
+**/.venv/
+venv/
+
+# Python Cache & Test Artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated Workspaces & Archives
+workspaces/
+**/workspaces/
+*.zip
